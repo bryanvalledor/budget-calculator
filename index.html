@@ -109,16 +109,11 @@ button:hover{border-color:var(--ink)}
       <div class="row"><label for="h125">Hours at 1.25x<small>regular overtime</small></label><input id="h125" type="number" inputmode="decimal" min="0" step="any"></div>
       <div class="row"><label for="h150">Hours at 1.5x<small>night, rest day or holiday</small></label><input id="h150" type="number" inputmode="decimal" min="0" step="any"></div>
 
-      <div class="basis">
-        <div><label for="days">Days / month</label><input id="days" type="number" inputmode="decimal" min="1" step="any"></div>
-        <div><label for="hrs">Hours / day</label><input id="hrs" type="number" inputmode="decimal" min="1" step="any"></div>
-        <div><label for="manual">Own hourly rate</label><input id="manual" type="number" inputmode="decimal" min="0" step="any" placeholder="auto"></div>
-      </div>
-      <label class="chk" for="incAllow"><input id="incAllow" type="checkbox"> Base the hourly rate on basic plus all allowances</label>
-
+      <div class="row"><label>Work pattern<small>4 on / 4 off, about 15 work days a month</small></label><strong style="text-align:right">4 on / 4 off</strong></div>
+      <div class="row"><label for="manual">Own hourly rate<small>leave blank to work it out from basic salary</small></label><input id="manual" type="number" inputmode="decimal" min="0" step="any" placeholder="auto"></div>
       <div class="calc" id="calc"></div>
       <div class="tot"><span>Total income</span><span id="tInc">0</span></div>
-      <p class="note">Qatar's Labour Law (Article 74) sets overtime at no less than 1.25x the hourly wage, and 1.5x for hours worked between 9 pm and 6 am. The usual basis is basic salary ÷ 30 days ÷ 8 hours; check your contract and change it above if yours differs.</p>
+      <p class="note">Qatar's Labour Law (Article 74) sets overtime at no less than 1.25x the hourly wage, and 1.5x for hours worked between 9 pm and 6 am. Your hourly rate is worked out as basic salary ÷ 30 days ÷ 8 hours, the usual basis under the law. If your payslip uses a different rate, type it in above.</p>
     </section>
 
     <section class="card">
@@ -143,7 +138,8 @@ button:hover{border-color:var(--ink)}
 <script>
 {
 const KEY='budget-calc-v1';
-const NUM=['basic','housing','transport','work','other','h125','h150','days','hrs','manual'];
+const NUM=['basic','housing','transport','work','other','h125','h150','manual'];
+const RATE_DAYS=30,RATE_HRS=8;
 const SAMPLE={cur:'QAR',basic:6000,housing:2500,transport:800,work:500,other:0,h125:10,h150:6,days:30,hrs:8,manual:'',incAllow:false,
   ex:[['Rent',3000],['Groceries',1200],['Phone and internet',250],['Fuel and taxis',300],['Money sent home',2000],['Savings',1000]]};
 const BLANK={cur:'QAR',basic:'',housing:'',transport:'',work:'',other:'',h125:'',h150:'',days:30,hrs:8,manual:'',incAllow:false,ex:[['Rent','']]};
@@ -157,7 +153,7 @@ const setF=(id,v)=>{const el=$(id);el.textContent=num(v);const c=st.cur.trim();i
 const fmt=v=>{const c=st.cur.trim();const t=Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});return (v<0?'−':'')+t+(c?' '+c:'')};
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.ex))return s}catch(e){}return JSON.parse(JSON.stringify(SAMPLE))}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
-function fill(){$('cur').value=st.cur;NUM.forEach(k=>$(k).value=st[k]);$('incAllow').checked=!!st.incAllow;drawEx()}
+function fill(){$('cur').value=st.cur;NUM.forEach(k=>$(k).value=st[k]);drawEx()}
 function drawEx(){
   const L=$('exList');
   if(!st.ex.length){L.innerHTML='<div class="empty">No expenses yet. Add rent, food, bills and savings to see what is left.</div>';return}
@@ -165,8 +161,8 @@ function drawEx(){
 }
 function calc(){
   const allow=n(st.housing)+n(st.transport)+n(st.work);
-  const base=n(st.basic)+(st.incAllow?allow:0);
-  const days=n(st.days)||30,hrs=n(st.hrs)||8;
+  const base=n(st.basic);
+  const days=RATE_DAYS,hrs=RATE_HRS;
   const auto=base/days/hrs;
   const rate=n(st.manual)>0?n(st.manual):auto;
   const o125=rate*1.25*n(st.h125),o150=rate*1.5*n(st.h150),ot=o125+o150;
@@ -198,7 +194,6 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='cur')st.cur=t.value;
   else if(NUM.includes(t.id))st[t.id]=t.value;
-  else if(t.id==='incAllow')st.incAllow=t.checked;
   else if(t.dataset.i!==undefined)st.ex[+t.dataset.i][+t.dataset.f]=t.value;
   else return;
   render();
