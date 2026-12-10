@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monthly budget calculator</title>
-<meta name="claude:search" content="A monthly budget calculator styled like a private bank statement with a maroon card. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, shown as large totals.">
+<meta name="claude:search" content="A monthly budget calculator styled like a private bank statement with a maroon card. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, shown as large totals, with a converter to Philippine pesos and US dollars.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -65,6 +65,16 @@ button:hover{border-color:var(--gold)}
 .pri:hover{background:var(--mar2);border-color:var(--mar2)}
 .note{font-size:13px;color:var(--mut);margin:16px 0 0}
 .empty{color:var(--mut);font-size:15px;padding:8px 0}
+.conv{margin-top:10px;font-size:15px;color:rgba(247,239,230,.82);font-variant-numeric:lining-nums}
+.conv b{font-weight:600;color:#f7efe6;white-space:nowrap}
+.fx{margin-top:24px}
+.fxgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.lab,.fl2{font-size:14px;color:var(--mut)}
+.fxout{display:grid;gap:14px}
+.fxv{font-family:"Cormorant Garamond",Georgia,serif;font-variant-numeric:lining-nums;font-size:clamp(28px,4vw,38px);font-weight:600;line-height:1.1;overflow-wrap:anywhere;color:var(--mar)}
+:root[data-theme=dark] .fxv{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .fxv{color:var(--gold)}}
+@media(max-width:760px){.fxgrid{grid-template-columns:minmax(0,1fr)}}
 .sticky{display:none}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;bottom:0;justify-content:space-between;align-items:baseline;gap:10px;background:var(--mar2);color:#f7efe6;padding:14px max(4vw,16px);font-weight:600;z-index:2;border-top:1px solid rgba(232,210,170,.35)}.sticky span:last-child{white-space:nowrap;font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;font-variant-numeric:lining-nums}}
 @media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs>div:nth-child(4){grid-column:1/-1}}
@@ -84,7 +94,7 @@ button:hover{border-color:var(--gold)}
   <section class="res" aria-live="polite">
     <div class="cardhead"><span>Monthly statement</span><span id="month"></span></div>
     <div class="figs">
-      <div class="big"><div class="fl">Balance left this month</div><div class="fv" id="rLeft">0</div></div>
+      <div class="big"><div class="fl">Balance left this month</div><div class="fv" id="rLeft">0</div><div class="conv" id="rConv"></div></div>
       <div><div class="fl">Total income</div><div class="fv" id="rInc">0</div></div>
       <div><div class="fl">Overtime pay</div><div class="fv" id="rOt">0</div></div>
       <div><div class="fl">Total expenses</div><div class="fv" id="rExp">0</div></div>
@@ -126,6 +136,14 @@ button:hover{border-color:var(--gold)}
       <p class="note" id="msg">The figures shown at first are an example. Your entries are saved in this browser only.</p>
     </section>
   </div>
+  <section class="card fx">
+    <h2>Currency converter</h2>
+    <div class="fxgrid">
+      <div><label class="lab" for="fxAmt">Amount in QAR</label><input id="fxAmt" type="number" inputmode="decimal" min="0" step="any"><div class="acts"><button type="button" id="useLeft">Use balance left</button><button type="button" id="useInc">Use total income</button></div></div>
+      <div class="fxout"><div><div class="fl2">Philippine peso</div><div class="fxv" id="oPHP">0</div></div><div><div class="fl2">US dollar</div><div class="fxv" id="oUSD">0</div></div></div>
+      <div><div class="row"><label for="rPHP">1 QAR in PHP</label><input id="rPHP" type="number" inputmode="decimal" min="0" step="any"></div><div class="row"><label for="rUSD">1 QAR in USD</label><input id="rUSD" type="number" inputmode="decimal" min="0" step="any"></div><p class="note" id="fxNote"></p><div class="acts"><button type="button" id="live">Get today's rate</button></div></div>
+    </div>
+  </section>
 </div>
 <div class="sticky" aria-hidden="true"><span>Left this month</span><span id="sLeft">0</span></div>
 
@@ -180,6 +198,7 @@ function render(){
     `<div><span>${n(st.h125)} h × ${esc(fmt(r.p125))}</span><span>${esc(fmt(r.o125))}</span></div>`+
     `<div><span>${n(st.h150)} h × ${esc(fmt(r.p150))}</span><span>${esc(fmt(r.o150))}</span></div>`;
   save();
+  if(typeof renderFx==='function')renderFx();
 }
 document.addEventListener('input',e=>{
   const t=e.target;
@@ -209,8 +228,29 @@ $('copy').onclick=async()=>{
     'Left this month: '+fmt(r.left)];
   try{await navigator.clipboard.writeText(lines.join('\n'));$('msg').textContent='Summary copied.'}catch(e){$('msg').textContent='Copying is blocked here. Select the figures and copy them by hand.'}
 };
+
+const FX_DEF={PHP:17.63,USD:0.2747,date:'10 Dec 2026'};
+let fx=(()=>{try{const f=JSON.parse(localStorage.getItem('budget-fx-v1'));if(f&&f.PHP)return f}catch(e){}return {...FX_DEF,amt:'',src:'default'}})();
+const saveFx=()=>{try{localStorage.setItem('budget-fx-v1',JSON.stringify(fx))}catch(e){}};
+const money=(v,c,sym)=>sym+(v<0?'−':'')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+function renderFx(){
+  const r=calc();
+  $('rConv').innerHTML='≈ <b>'+esc(money(r.left*n(fx.PHP),'PHP','₱'))+'</b> · <b>'+esc(money(r.left*n(fx.USD),'USD','$'))+'</b>';
+  const amt=fx.amt===''?r.left:n(fx.amt);
+  $('oPHP').textContent=money(amt*n(fx.PHP),'PHP','₱');
+  $('oUSD').textContent=money(amt*n(fx.USD),'USD','$');
+  $('fxNote').textContent=fx.src==='live'?'Live rates, updated '+fx.date+'.':fx.src==='own'?'Using your own rates.':'Rates as of '+fx.date+'. The US dollar is pegged at 3.64 QAR; the peso rate moves daily, so check your remittance rate.';
+}
+$('fxAmt').addEventListener('input',e=>{fx.amt=e.target.value;saveFx();renderFx()});
+['PHP','USD'].forEach(k=>$('r'+k).addEventListener('input',e=>{fx[k]=e.target.value;fx.src='own';saveFx();renderFx()}));
+$('useLeft').onclick=()=>{fx.amt='';$('fxAmt').value='';$('fxAmt').placeholder='balance left';saveFx();renderFx()};
+$('useInc').onclick=()=>{fx.amt=String(r2(calc().inc));$('fxAmt').value=fx.amt;saveFx();renderFx()};
+$('fxAmt').value=fx.amt;$('fxAmt').placeholder='balance left';$('rPHP').value=fx.PHP;$('rUSD').value=fx.USD;
+function getLive(){fetch('https://open.er-api.com/v6/latest/QAR').then(x=>x.json()).then(d=>{if(d&&d.rates&&d.rates.PHP){fx.PHP=+d.rates.PHP.toFixed(4);fx.USD=+d.rates.USD.toFixed(4);fx.src='live';fx.date=new Date(d.time_last_update_unix*1000).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});$('rPHP').value=fx.PHP;$('rUSD').value=fx.USD;saveFx();renderFx()}}).catch(()=>{$('fxNote').textContent='Could not reach the live rates just now. Using the last saved rates.'})}
+if(fx.src!=='own')getLive();
+$('live').onclick=()=>{fx.src='default';$('fxNote').textContent='Getting today\'s rate…';getLive()};
 $('month').textContent=new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'});
-st=load();fill();render();
+st=load();fill();render();renderFx();
 }
 </script>
 </body>
