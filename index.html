@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monthly budget calculator</title>
-<meta name="claude:search" content="A monthly budget calculator styled like a private bank statement with a maroon card. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, shown as large totals, with a converter to Philippine pesos and US dollars.">
+<meta name="claude:search" content="A monthly budget calculator styled like a private bank statement with a maroon card. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, shown as large totals, with a converter to Philippine pesos and US dollars and a history of saved months.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -75,6 +75,21 @@ button:hover{border-color:var(--gold)}
 :root[data-theme=dark] .fxv{color:var(--gold)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .fxv{color:var(--gold)}}
 @media(max-width:760px){.fxgrid{grid-template-columns:minmax(0,1fr)}}
+.save{position:relative;margin-top:16px;color:#f7efe6;border-color:rgba(232,210,170,.55);background:rgba(255,255,255,.06)}
+.save:hover{border-color:#e8d2aa;background:rgba(255,255,255,.12)}
+.hs{align-items:center}
+.hs input{width:11em}
+.scroll{overflow-x:auto;margin-top:8px}
+.ht{width:100%;border-collapse:collapse;font-size:15px}
+.ht th{text-align:right;font-size:13px;font-weight:500;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--ink)}
+.ht th:first-child,.ht td:first-child{text-align:left}
+.ht td{text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ht td:first-child{font-weight:600}
+.ht td.neg{color:var(--neg)}
+.ht td:last-child{padding-right:0}
+.ht button{min-height:36px;padding:0 12px;font-size:14px;margin-left:4px}
+.ht .del{width:36px;padding:0}
+@media(max-width:600px){.ht thead{display:none}.ht tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 16px;padding:12px 0;border-bottom:1px solid var(--line)}.ht td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.ht td[data-l]::before{content:attr(data-l);color:var(--mut);font-size:13px}.ht td:first-child{grid-column:1/-1;font-size:17px}.ht td:last-child{grid-column:1/-1;justify-content:flex-start;padding-top:8px}.ht button{margin:0 6px 0 0}}
 .sticky{display:none}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;bottom:0;justify-content:space-between;align-items:baseline;gap:10px;background:var(--mar2);color:#f7efe6;padding:14px max(4vw,16px);font-weight:600;z-index:2;border-top:1px solid rgba(232,210,170,.35)}.sticky span:last-child{white-space:nowrap;font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;font-variant-numeric:lining-nums}}
 @media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs>div:nth-child(4){grid-column:1/-1}}
@@ -94,7 +109,7 @@ button:hover{border-color:var(--gold)}
   <section class="res" aria-live="polite">
     <div class="cardhead"><span>Monthly statement</span><span id="month"></span></div>
     <div class="figs">
-      <div class="big"><div class="fl">Balance left this month</div><div class="fv" id="rLeft">0</div><div class="conv" id="rConv"></div></div>
+      <div class="big"><div class="fl">Balance left this month</div><div class="fv" id="rLeft">0</div><div class="conv" id="rConv"></div><button type="button" class="save" id="saveTop">Save this month</button></div>
       <div><div class="fl">Total income</div><div class="fv" id="rInc">0</div></div>
       <div><div class="fl">Overtime pay</div><div class="fv" id="rOt">0</div></div>
       <div><div class="fl">Total expenses</div><div class="fv" id="rExp">0</div></div>
@@ -143,6 +158,13 @@ button:hover{border-color:var(--gold)}
       <div class="fxout"><div><div class="fl2">Philippine peso</div><div class="fxv" id="oPHP">0</div></div><div><div class="fl2">US dollar</div><div class="fxv" id="oUSD">0</div></div></div>
       <div><div class="row"><label for="rPHP">1 QAR in PHP</label><input id="rPHP" type="number" inputmode="decimal" min="0" step="any"></div><div class="row"><label for="rUSD">1 QAR in USD</label><input id="rUSD" type="number" inputmode="decimal" min="0" step="any"></div><p class="note" id="fxNote"></p><div class="acts"><button type="button" id="live">Get today's rate</button></div></div>
     </div>
+  </section>
+  <section class="card fx" id="history">
+    <h2>Saved months</h2>
+    <div class="acts hs"><label class="lab" for="hMonth">Save current figures as</label><input id="hMonth" type="month"><button class="pri" type="button" id="saveMonth">Save month</button><button type="button" id="hUndo" hidden>Undo</button></div>
+    <p class="note" id="hMsg"></p>
+    <div class="scroll"><table class="ht"><thead><tr><th>Month</th><th>Income</th><th>Overtime</th><th>Expenses</th><th>Left</th><th></th></tr></thead><tbody id="hBody"></tbody></table></div>
+    <p class="note">Saved months are kept in this browser on this phone. Use Copy summary on a month you want to keep somewhere else too.</p>
   </section>
 </div>
 <div class="sticky" aria-hidden="true"><span>Left this month</span><span id="sLeft">0</span></div>
@@ -251,6 +273,37 @@ if(fx.src!=='own')getLive();
 $('live').onclick=()=>{fx.src='default';$('fxNote').textContent='Getting today\'s rate…';getLive()};
 $('month').textContent=new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'});
 st=load();fill();render();renderFx();
+const HKEY='budget-history-v1';
+let hist=(()=>{try{const h=JSON.parse(localStorage.getItem(HKEY));if(Array.isArray(h))return h}catch(e){}return []})();
+let hPrev=null;
+const saveH=()=>{try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(e){}};
+const ymNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const ymName=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})};
+const plain=v=>(v<0?'−':'')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+function drawH(){
+  const B=$('hBody');
+  if(!hist.length){B.innerHTML='<tr><td colspan="6" style="text-align:left;font-weight:400;color:var(--mut)">No saved months yet. Save this month to start your history.</td></tr>';return}
+  B.innerHTML=hist.slice().sort((a,b)=>b.key.localeCompare(a.key)).map(h=>`<tr><td>${esc(ymName(h.key))}</td><td data-l="Income">${esc(plain(h.inc))}</td><td data-l="Overtime">${esc(plain(h.ot))}</td><td data-l="Expenses">${esc(plain(h.exp))}</td><td data-l="Left" class="${h.left<0?'neg':''}">${esc(plain(h.left))}</td><td><button type="button" data-open="${esc(h.key)}">Open</button><button type="button" class="del" data-hdel="${esc(h.key)}" aria-label="Delete ${esc(ymName(h.key))}">×</button></td></tr>`).join('');
+}
+function saveMonth(){
+  const key=$('hMonth').value||ymNow();const r=calc();
+  const rec={key,st:JSON.parse(JSON.stringify(st)),inc:r2(r.inc),ot:r2(r.ot),exp:r2(r.exp),left:r2(r.left)};
+  const i=hist.findIndex(h=>h.key===key);
+  if(i>=0)hist[i]=rec;else hist.push(rec);
+  saveH();drawH();$('hUndo').hidden=true;
+  $('hMsg').textContent=(i>=0?'Updated ':'Saved ')+ymName(key)+'.';
+}
+$('hMonth').value=ymNow();
+$('saveMonth').onclick=saveMonth;
+$('saveTop').onclick=()=>{$('hMonth').value=ymNow();saveMonth();$('history').scrollIntoView({behavior:'smooth',block:'start'})};
+$('hBody').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]'),d=e.target.closest('[data-hdel]');
+  if(o){const h=hist.find(x=>x.key===o.dataset.open);if(!h)return;hPrev={kind:'open',st:JSON.parse(JSON.stringify(st))};st=JSON.parse(JSON.stringify(h.st));fill();render();$('hMonth').value=h.key;$('hUndo').hidden=false;$('hMsg').textContent='Opened '+ymName(h.key)+'. Change anything, then save it again.';window.scrollTo({top:0,behavior:'smooth'})}
+  if(d){const i=hist.findIndex(x=>x.key===d.dataset.hdel);if(i<0)return;hPrev={kind:'del',rec:hist[i]};hist.splice(i,1);saveH();drawH();$('hUndo').hidden=false;$('hMsg').textContent='Deleted '+ymName(hPrev.rec.key)+'.'}
+});
+$('hUndo').onclick=()=>{if(!hPrev)return;if(hPrev.kind==='open'){st=hPrev.st;fill();render()}else{hist.push(hPrev.rec);saveH();drawH()}hPrev=null;$('hUndo').hidden=true;$('hMsg').textContent='Undone.'};
+drawH();
+
 }
 </script>
 </body>
