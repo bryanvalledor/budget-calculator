@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monthly budget calculator</title>
-<meta name="claude:search" content="A monthly budget calculator laid out like a payslip. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, drawn as a bar of income split into spending and savings.">
+<meta name="claude:search" content="A monthly budget calculator laid out like a payslip. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, shown as large totals.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a money tool, calm and exact
    IDEA a payslip: earnings column, deductions column, net figure in a box
-   PICTURE the month as one long bar, income split into each expense and what is left, with the leftover figure large
+   PICTURE the leftover figure large, totals beneath
    COLOUR stone ground, black ink, white panels, brick for spending, deep green-black for what is left
    TYPE Schibsted Grotesk 800 for figures and title, 400/500 for text
    LAYOUT laptop: result band across the top, then earnings and expenses side by side; phone: title, result, inputs stacked, slim sticky total */
@@ -27,19 +27,13 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:
 .cur{display:flex;gap:8px;align-items:center;color:var(--mut)}
 .cur input{width:5.5em}
 .res{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(16px,3vw,28px);margin-bottom:20px}
-.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px;margin-bottom:20px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px}
 .fl{font-size:14px;color:var(--mut)}
 .fv{font-size:clamp(20px,3vw,28px);font-weight:700;overflow-wrap:anywhere}
 .fv u{text-decoration:none;font-size:.6em;font-weight:500;margin-left:.25em;color:var(--mut)}
 .big{grid-column:1/-1}
 .big .fv{font-size:clamp(34px,9vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1}
 .big .fv.neg{color:var(--brick)}
-.bar{display:flex;height:56px;border-radius:4px;overflow:hidden;background:var(--line)}
-.bar i{display:block;height:100%;border-right:2px solid var(--panel);transition:width .35s ease}
-.bar i:last-child{border-right:0}
-.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px;color:var(--mut)}
-.key span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.key b{width:12px;height:12px;border-radius:2px;display:inline-block}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(16px,2.5vw,24px)}
 h2{font-size:22px;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
@@ -72,7 +66,6 @@ button:hover{border-color:var(--ink)}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;bottom:0;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg);padding:12px max(4vw,16px);font-weight:700;z-index:2}.sticky span:last-child{white-space:nowrap}}
 @media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs>div:nth-child(4){grid-column:1/-1}}
 @media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) 8em}.ex{grid-template-columns:minmax(0,1fr) 7em 44px}.basis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
 <body>
@@ -92,8 +85,6 @@ button:hover{border-color:var(--ink)}
       <div><div class="fl">Overtime pay</div><div class="fv" id="rOt">0</div></div>
       <div><div class="fl">Total expenses</div><div class="fv" id="rExp">0</div></div>
     </div>
-    <div class="bar" id="bar" role="img" aria-label="Income split into expenses and what is left"></div>
-    <div class="key" id="key"></div>
   </section>
 
   <div class="cols">
@@ -144,7 +135,6 @@ const r2=x=>Math.round(x*100)/100;
 const SAMPLE={cur:'QAR',basic:6000,housing:2500,transport:800,work:500,other:0,h125:10,h150:6,days:30,hrs:8,manual:'',incAllow:false,
   ex:[['Rent',3000],['Groceries',1200],['Phone and internet',250],['Fuel and taxis',300],['Money sent home',2000],['Savings',1000]]};
 const BLANK={cur:'QAR',basic:'',housing:'',transport:'',work:'',other:'',h125:'',h150:'',days:30,hrs:8,manual:'',incAllow:false,ex:[['Rent','']]};
-const COLS=['#c8371e','#e0734f','#9c2a16','#ef9a76','#6e1f10','#d55a3a','#b8462c','#f2b496'];
 const $=id=>document.getElementById(id);
 let st,lastDel=null;
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
@@ -186,11 +176,6 @@ function render(){
     `<div><span>1.5x rate (${esc(fmt(r.rate))} × 1.5)</span><span>${esc(fmt(r.p150))}</span></div>`+
     `<div><span>${n(st.h125)} h × ${esc(fmt(r.p125))}</span><span>${esc(fmt(r.o125))}</span></div>`+
     `<div><span>${n(st.h150)} h × ${esc(fmt(r.p150))}</span><span>${esc(fmt(r.o150))}</span></div>`;
-  const tot=Math.max(r.inc,r.exp)||1;
-  const segs=r.items.map((e,i)=>({l:e[0],v:e[1],c:COLS[i%COLS.length]}));
-  if(r.left>0)segs.push({l:'Left',v:r.left,c:'var(--left)'});
-  $('bar').innerHTML=segs.map(s=>`<i style="width:${(s.v/tot*100).toFixed(2)}%;background:${s.c}" title="${esc(s.l)}: ${esc(fmt(s.v))}"></i>`).join('');
-  $('key').innerHTML=segs.length?segs.map(s=>`<span><b style="background:${s.c}"></b>${esc(s.l)} ${esc(fmt(s.v))}</span>`).join('')+(r.left<0?`<span style="color:var(--brick)">Over budget by ${esc(fmt(-r.left))}</span>`:''):'<span>Enter your salary to start.</span>';
   save();
 }
 document.addEventListener('input',e=>{
