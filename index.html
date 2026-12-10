@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monthly budget calculator</title>
+<meta name="claude:search" content="A monthly budget calculator laid out like a payslip. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, drawn as a bar of income split into spending and savings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool, calm and exact
+   IDEA a payslip: earnings column, deductions column, net figure in a box
+   PICTURE the month as one long bar, income split into each expense and what is left, with the leftover figure large
+   COLOUR stone ground, black ink, white panels, brick for spending, deep green-black for what is left
+   TYPE Schibsted Grotesk 800 for figures and title, 400/500 for text
+   LAYOUT laptop: result band across the top, then earnings and expenses side by side; phone: title, result, inputs stacked, slim sticky total */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eeeae4);--panel:light-dark(#fff,#221f1c);--line:light-dark(#d4d0c9,#3a3632);--mut:light-dark(#5d5852,#a8a198);--brick:light-dark(#c8371e,#e5583e);--left:light-dark(#1d1d1b,#eeeae4);--ot:light-dark(#8a6d1f,#d9b558)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1160px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 4px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 22px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+.cur{display:flex;gap:8px;align-items:center;color:var(--mut)}
+.cur input{width:5.5em}
+.res{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(16px,3vw,28px);margin-bottom:20px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:16px 24px;margin-bottom:20px}
+.fl{font-size:14px;color:var(--mut)}
+.fv{font-size:clamp(22px,3vw,28px);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big .fv{font-size:clamp(36px,7vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.big .fv.neg{color:var(--brick)}
+.bar{display:flex;height:56px;border-radius:4px;overflow:hidden;background:var(--line)}
+.bar i{display:block;height:100%;border-right:2px solid var(--panel);transition:width .35s ease}
+.bar i:last-child{border-right:0}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px;color:var(--mut)}
+.key span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.key b{width:12px;height:12px;border-radius:2px;display:inline-block}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(16px,2.5vw,24px)}
+h2{font-size:22px;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:16px;margin:22px 0 10px;font-weight:700}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.row label{font-weight:500}
+.row small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:9px 10px;min-height:44px;width:100%}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-offset:1px}
+.calc{background:var(--bg);border-radius:4px;padding:12px 14px;margin-top:10px;font-size:15px}
+.calc div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.calc span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.basis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
+.basis label{font-size:13px;color:var(--mut)}
+.chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--brick)}
+.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:12px;font-size:18px}
+.tot span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) 8.5em 44px;gap:8px;align-items:center;padding:4px 0}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+.del{padding:0;width:44px;font-size:20px;color:var(--mut)}
+.del:hover{color:var(--brick);border-color:var(--brick)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:13px;color:var(--mut);margin:14px 0 0}
+.empty{color:var(--mut);font-size:15px;padding:8px 0}
+.sticky{display:none}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;bottom:0;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg);padding:12px max(4vw,16px);font-weight:700;z-index:2}.sticky span:last-child{white-space:nowrap}}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) 8em}.ex{grid-template-columns:minmax(0,1fr) 7em 44px}.basis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Monthly budget calculator</h1>
+      <p class="sub">Salary, allowances and overtime in, expenses out. What's left is at the top.</p>
+    </div>
+    <label class="cur" for="cur">Currency <input id="cur" type="text" value="QAR" maxlength="6"></label>
+  </div>
+
+  <section class="res" aria-live="polite">
+    <div class="figs">
+      <div class="big"><div class="fl">Left this month</div><div class="fv" id="rLeft">0</div></div>
+      <div><div class="fl">Total income</div><div class="fv" id="rInc">0</div></div>
+      <div><div class="fl">Overtime pay</div><div class="fv" id="rOt">0</div></div>
+      <div><div class="fl">Total expenses</div><div class="fv" id="rExp">0</div></div>
+    </div>
+    <div class="bar" id="bar" role="img" aria-label="Income split into expenses and what is left"></div>
+    <div class="key" id="key"></div>
+  </section>
+
+  <div class="cols">
+    <section class="card">
+      <h2>Earnings</h2>
+      <div class="row"><label for="basic">Basic salary</label><input id="basic" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="row"><label for="housing">Housing allowance</label><input id="housing" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="row"><label for="transport">Transport allowance</label><input id="transport" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="row"><label for="work">Work allowance</label><input id="work" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="row"><label for="other">Other income<small>bonus, side work</small></label><input id="other" type="number" inputmode="decimal" min="0" step="any"></div>
+
+      <h3>Overtime</h3>
+      <div class="row"><label for="h125">Hours at 1.25x<small>regular overtime</small></label><input id="h125" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="row"><label for="h150">Hours at 1.5x<small>night, rest day or holiday</small></label><input id="h150" type="number" inputmode="decimal" min="0" step="any"></div>
+
+      <div class="basis">
+        <div><label for="days">Days / month</label><input id="days" type="number" inputmode="decimal" min="1" step="any"></div>
+        <div><label for="hrs">Hours / day</label><input id="hrs" type="number" inputmode="decimal" min="1" step="any"></div>
+        <div><label for="manual">Own hourly rate</label><input id="manual" type="number" inputmode="decimal" min="0" step="any" placeholder="auto"></div>
+      </div>
+      <label class="chk" for="incAllow"><input id="incAllow" type="checkbox"> Base the hourly rate on basic plus all allowances</label>
+
+      <div class="calc" id="calc"></div>
+      <div class="tot"><span>Total income</span><span id="tInc">0</span></div>
+      <p class="note">Qatar's Labour Law (Article 74) sets overtime at no less than 1.25x the hourly wage, and 1.5x for hours worked between 9 pm and 6 am. The usual basis is basic salary ÷ 30 days ÷ 8 hours; check your contract and change it above if yours differs.</p>
+    </section>
+
+    <section class="card">
+      <h2>Expenses</h2>
+      <div id="exList"></div>
+      <div class="acts">
+        <button class="pri" id="add" type="button">Add expense</button>
+        <button id="undo" type="button" hidden>Undo delete</button>
+      </div>
+      <div class="tot"><span>Total expenses</span><span id="tExp">0</span></div>
+      <div class="acts">
+        <button id="copy" type="button">Copy summary</button>
+        <button id="clear" type="button">Start blank</button>
+        <button id="sample" type="button">Load example</button>
+      </div>
+      <p class="note" id="msg">The figures shown at first are an example. Your entries are saved in this browser only.</p>
+    </section>
+  </div>
+</div>
+<div class="sticky" aria-hidden="true"><span>Left this month</span><span id="sLeft">0</span></div>
+
+<script>
+{
+const KEY='budget-calc-v1';
+const NUM=['basic','housing','transport','work','other','h125','h150','days','hrs','manual'];
+const SAMPLE={cur:'QAR',basic:6000,housing:2500,transport:800,work:500,other:0,h125:10,h150:6,days:30,hrs:8,manual:'',incAllow:false,
+  ex:[['Rent',3000],['Groceries',1200],['Phone and internet',250],['Fuel and taxis',300],['Money sent home',2000],['Savings',1000]]};
+const BLANK={cur:'QAR',basic:'',housing:'',transport:'',work:'',other:'',h125:'',h150:'',days:30,hrs:8,manual:'',incAllow:false,ex:[['Rent','']]};
+const COLS=['#c8371e','#e0734f','#9c2a16','#ef9a76','#6e1f10','#d55a3a','#b8462c','#f2b496'];
+const $=id=>document.getElementById(id);
+let st,lastDel=null;
+const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>{const c=st.cur.trim();const t=Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});return (v<0?'−':'')+t+(c?' '+c:'')};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.ex))return s}catch(e){}return JSON.parse(JSON.stringify(SAMPLE))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function fill(){$('cur').value=st.cur;NUM.forEach(k=>$(k).value=st[k]);$('incAllow').checked=!!st.incAllow;drawEx()}
+function drawEx(){
+  const L=$('exList');
+  if(!st.ex.length){L.innerHTML='<div class="empty">No expenses yet. Add rent, food, bills and savings to see what is left.</div>';return}
+  L.innerHTML=st.ex.map((e,i)=>`<div class="ex"><input id="exn${i}" data-i="${i}" data-f="0" type="text" value="${esc(e[0])}" aria-label="Expense name" placeholder="Expense"><input id="exv${i}" data-i="${i}" data-f="1" type="number" inputmode="decimal" min="0" step="any" value="${esc(e[1])}" aria-label="Amount"><button class="del" type="button" data-del="${i}" aria-label="Delete ${esc(e[0])}">×</button></div>`).join('');
+}
+function calc(){
+  const allow=n(st.housing)+n(st.transport)+n(st.work);
+  const base=n(st.basic)+(st.incAllow?allow:0);
+  const days=n(st.days)||30,hrs=n(st.hrs)||8;
+  const auto=base/days/hrs;
+  const rate=n(st.manual)>0?n(st.manual):auto;
+  const o125=rate*1.25*n(st.h125),o150=rate*1.5*n(st.h150),ot=o125+o150;
+  const inc=n(st.basic)+allow+n(st.other)+ot;
+  const items=st.ex.map(e=>[e[0]||'Expense',n(e[1])]).filter(e=>e[1]>0);
+  const exp=items.reduce((a,e)=>a+e[1],0);
+  return {base,days,hrs,auto,rate,o125,o150,ot,inc,items,exp,left:inc-exp};
+}
+function render(){
+  const r=calc();
+  $('rLeft').textContent=fmt(r.left);$('rLeft').classList.toggle('neg',r.left<0);
+  $('sLeft').textContent=fmt(r.left);
+  $('rInc').textContent=fmt(r.inc);$('tInc').textContent=fmt(r.inc);
+  $('rOt').textContent=fmt(r.ot);
+  $('rExp').textContent=fmt(r.exp);$('tExp').textContent=fmt(r.exp);
+  const manual=n(st.manual)>0;
+  $('calc').innerHTML=
+    `<div><span>Hourly rate ${manual?'(your own)':`(${esc(fmt(r.base))} ÷ ${r.days} ÷ ${r.hrs})`}</span><span>${esc(fmt(r.rate))}</span></div>`+
+    `<div><span>${n(st.h125)} h × ${esc(fmt(r.rate))} × 1.25</span><span>${esc(fmt(r.o125))}</span></div>`+
+    `<div><span>${n(st.h150)} h × ${esc(fmt(r.rate))} × 1.5</span><span>${esc(fmt(r.o150))}</span></div>`;
+  const tot=Math.max(r.inc,r.exp)||1;
+  const segs=r.items.map((e,i)=>({l:e[0],v:e[1],c:COLS[i%COLS.length]}));
+  if(r.left>0)segs.push({l:'Left',v:r.left,c:'var(--left)'});
+  $('bar').innerHTML=segs.map(s=>`<i style="width:${(s.v/tot*100).toFixed(2)}%;background:${s.c}" title="${esc(s.l)}: ${esc(fmt(s.v))}"></i>`).join('');
+  $('key').innerHTML=segs.length?segs.map(s=>`<span><b style="background:${s.c}"></b>${esc(s.l)} ${esc(fmt(s.v))}</span>`).join('')+(r.left<0?`<span style="color:var(--brick)">Over budget by ${esc(fmt(-r.left))}</span>`:''):'<span>Enter your salary to start.</span>';
+  save();
+}
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='cur')st.cur=t.value;
+  else if(NUM.includes(t.id))st[t.id]=t.value;
+  else if(t.id==='incAllow')st.incAllow=t.checked;
+  else if(t.dataset.i!==undefined)st.ex[+t.dataset.i][+t.dataset.f]=t.value;
+  else return;
+  render();
+});
+$('exList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  const i=+b.dataset.del;lastDel=[i,st.ex[i]];st.ex.splice(i,1);
+  $('undo').hidden=false;drawEx();render();
+});
+$('undo').onclick=()=>{if(!lastDel)return;st.ex.splice(lastDel[0],0,lastDel[1]);lastDel=null;$('undo').hidden=true;drawEx();render()};
+$('add').onclick=()=>{st.ex.push(['','']);drawEx();render();$('exn'+(st.ex.length-1)).focus()};
+$('clear').onclick=()=>{st=JSON.parse(JSON.stringify(BLANK));st.cur=$('cur').value||'QAR';fill();render();$('msg').textContent='Cleared. Your entries are saved in this browser only.'};
+$('sample').onclick=()=>{st=JSON.parse(JSON.stringify(SAMPLE));fill();render();$('msg').textContent='Example loaded. Your entries are saved in this browser only.'};
+$('copy').onclick=async()=>{
+  const r=calc();
+  const lines=['Monthly budget',
+    'Basic salary: '+fmt(n(st.basic)),'Housing allowance: '+fmt(n(st.housing)),'Transport allowance: '+fmt(n(st.transport)),'Work allowance: '+fmt(n(st.work)),
+    ...(n(st.other)?['Other income: '+fmt(n(st.other))]:[]),
+    `Overtime: ${n(st.h125)} h at 1.25x + ${n(st.h150)} h at 1.5x (hourly ${fmt(r.rate)}) = ${fmt(r.ot)}`,
+    'Total income: '+fmt(r.inc),'',
+    ...r.items.map(e=>e[0]+': '+fmt(e[1])),'Total expenses: '+fmt(r.exp),'',
+    'Left this month: '+fmt(r.left)];
+  try{await navigator.clipboard.writeText(lines.join('\n'));$('msg').textContent='Summary copied.'}catch(e){$('msg').textContent='Copying is blocked here. Select the figures and copy them by hand.'}
+};
+st=load();fill();render();
+}
+</script>
+</body>
+</html>
