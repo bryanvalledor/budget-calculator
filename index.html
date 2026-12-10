@@ -23,14 +23,16 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",sys
 .wrap{max-width:1160px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
 h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 4px;font-weight:800;text-wrap:balance}
 .sub{color:var(--mut);margin:0 0 22px}
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+.top{margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
 .cur{display:flex;gap:8px;align-items:center;color:var(--mut)}
 .cur input{width:5.5em}
 .res{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(16px,3vw,28px);margin-bottom:20px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:16px 24px;margin-bottom:20px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px;margin-bottom:20px}
 .fl{font-size:14px;color:var(--mut)}
-.fv{font-size:clamp(22px,3vw,28px);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.big .fv{font-size:clamp(36px,7vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.fv{font-size:clamp(20px,3vw,28px);font-weight:700;overflow-wrap:anywhere}
+.fv u{text-decoration:none;font-size:.6em;font-weight:500;margin-left:.25em;color:var(--mut)}
+.big{grid-column:1/-1}
+.big .fv{font-size:clamp(34px,9vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1}
 .big .fv.neg{color:var(--brick)}
 .bar{display:flex;height:56px;border-radius:4px;overflow:hidden;background:var(--line)}
 .bar i{display:block;height:100%;border-right:2px solid var(--panel);transition:width .35s ease}
@@ -68,6 +70,7 @@ button:hover{border-color:var(--ink)}
 .empty{color:var(--mut);font-size:15px;padding:8px 0}
 .sticky{display:none}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;bottom:0;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg);padding:12px max(4vw,16px);font-weight:700;z-index:2}.sticky span:last-child{white-space:nowrap}}
+@media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs>div:nth-child(4){grid-column:1/-1}}
 @media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) 8em}.ex{grid-template-columns:minmax(0,1fr) 7em 44px}.basis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -149,6 +152,8 @@ const $=id=>document.getElementById(id);
 let st,lastDel=null;
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>(v<0?'−':'')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const setF=(id,v)=>{const el=$(id);el.textContent=num(v);const c=st.cur.trim();if(c){const u=document.createElement('u');u.textContent=c;el.appendChild(u)}};
 const fmt=v=>{const c=st.cur.trim();const t=Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});return (v<0?'−':'')+t+(c?' '+c:'')};
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.ex))return s}catch(e){}return JSON.parse(JSON.stringify(SAMPLE))}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
@@ -172,11 +177,11 @@ function calc(){
 }
 function render(){
   const r=calc();
-  $('rLeft').textContent=fmt(r.left);$('rLeft').classList.toggle('neg',r.left<0);
+  setF('rLeft',r.left);$('rLeft').classList.toggle('neg',r.left<0);
   $('sLeft').textContent=fmt(r.left);
-  $('rInc').textContent=fmt(r.inc);$('tInc').textContent=fmt(r.inc);
-  $('rOt').textContent=fmt(r.ot);
-  $('rExp').textContent=fmt(r.exp);$('tExp').textContent=fmt(r.exp);
+  setF('rInc',r.inc);$('tInc').textContent=fmt(r.inc);
+  setF('rOt',r.ot);
+  setF('rExp',r.exp);$('tExp').textContent=fmt(r.exp);
   const manual=n(st.manual)>0;
   $('calc').innerHTML=
     `<div><span>Hourly rate ${manual?'(your own)':`(${esc(fmt(r.base))} ÷ ${r.days} ÷ ${r.hrs})`}</span><span>${esc(fmt(r.rate))}</span></div>`+
