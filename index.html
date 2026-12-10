@@ -4,83 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monthly budget calculator</title>
-<meta name="claude:search" content="A monthly budget calculator laid out like a payslip. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, shown as large totals.">
+<meta name="claude:search" content="A monthly budget calculator styled like a private bank statement with a maroon card. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, shown as large totals.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a money tool, calm and exact
-   IDEA a payslip: earnings column, deductions column, net figure in a box
-   PICTURE the leftover figure large, totals beneath
-   COLOUR stone ground, black ink, white panels, brick for spending, deep green-black for what is left
-   TYPE Schibsted Grotesk 800 for figures and title, 400/500 for text
-   LAYOUT laptop: result band across the top, then earnings and expenses side by side; phone: title, result, inputs stacked, slim sticky total */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eeeae4);--panel:light-dark(#fff,#221f1c);--line:light-dark(#d4d0c9,#3a3632);--mut:light-dark(#5d5852,#a8a198);--brick:light-dark(#c8371e,#e5583e);--left:light-dark(#1d1d1b,#eeeae4);--ot:light-dark(#8a6d1f,#d9b558)}
+/* VOICE prestige money tool: quiet, exact, private-bank calm
+   IDEA a private bank statement: a maroon account card on top, ruled ledger pages below
+   PICTURE the statement card, balance left this month set large in a fine serif
+   COLOUR ivory ground, Qatar maroon card and buttons, champagne hairlines; night: near-black plum ground, same maroon card
+   TYPE Cormorant Garamond 600 for title and figures, Manrope for text
+   LAYOUT laptop: card across the top, earnings and expenses ledgers side by side; phone: stacked, slim sticky balance */
+:root{color-scheme:light dark;--bg:light-dark(#f5f1ea,#120a0c);--ink:light-dark(#1b1014,#f3ece4);--panel:light-dark(#fffdf9,#1c1215);--line:light-dark(#e3d9cc,#3a2a2e);--mut:light-dark(#6f6066,#b4a6a0);--mar:#8a1538;--mar2:#4f0a1f;--gold:light-dark(#a8875a,#d2b58a);--neg:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1160px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 4px;font-weight:800;text-wrap:balance}
-.sub{color:var(--mut);margin:0 0 22px}
-.top{margin-bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
-.cur{display:flex;gap:8px;align-items:center;color:var(--mut)}
-.cur input{width:5.5em}
-.res{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(16px,3vw,28px);margin-bottom:20px}
-.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px}
-.fl{font-size:14px;color:var(--mut)}
-.fv{font-size:clamp(20px,3vw,28px);font-weight:700;overflow-wrap:anywhere}
-.fv u{text-decoration:none;font-size:.6em;font-weight:500;margin-left:.25em;color:var(--mut)}
-.big{grid-column:1/-1}
-.big .fv{font-size:clamp(34px,9vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1}
-.big .fv.neg{color:var(--brick)}
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:clamp(16px,2.5vw,24px)}
-h2{font-size:22px;margin:0 0 14px;font-weight:700;letter-spacing:-.01em}
-h3{font-size:16px;margin:22px 0 10px;font-weight:700}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Manrope",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
+h1{font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(34px,5vw,48px);line-height:1.05;letter-spacing:-.01em;margin:0;font-weight:600;text-wrap:balance}
+.sub{color:var(--mut);margin:6px 0 0;font-size:15px}
+.top{margin-bottom:22px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px}
+.cur{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:14px}
+.cur input{width:5.5em;text-align:center}
+.res{position:relative;overflow:hidden;color:#f7efe6;background:radial-gradient(120% 140% at 100% 0%,#a3204a 0%,var(--mar) 38%,var(--mar2) 100%);border-radius:18px;padding:clamp(22px,4vw,40px);margin-bottom:24px;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 18px 40px -24px rgba(79,10,31,.7)}
+.res::before{content:"";position:absolute;inset:10px;border:1px solid rgba(232,210,170,.28);border-radius:12px;pointer-events:none}
+.res::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;border:1px solid rgba(232,210,170,.18);box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 56px rgba(255,255,255,.02);pointer-events:none}
+.cardhead{position:relative;display:flex;justify-content:space-between;gap:12px;font-size:14px;color:rgba(247,239,230,.75);margin-bottom:18px}
+.figs{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
+.fl{font-size:14px;color:rgba(247,239,230,.72)}
+.fv{font-variant-numeric:lining-nums;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(24px,3.2vw,32px);font-weight:600;line-height:1.1;overflow-wrap:anywhere}
+.fv u{text-decoration:none;font-family:"Manrope",sans-serif;font-size:.45em;font-weight:500;margin-left:.35em;color:rgba(247,239,230,.7);letter-spacing:.04em}
+.big{grid-column:1/-1;padding-bottom:18px;border-bottom:1px solid rgba(232,210,170,.3)}
+.big .fv{font-size:clamp(46px,11vw,84px);line-height:1}
+.big .fv.neg{color:#ffb4a8}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,30px)}
+h2{font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;margin:0 0 10px;font-weight:600}
+h3{font-size:13px;margin:26px 0 6px;font-weight:600;color:var(--gold)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 9.5em;gap:12px;align-items:center;padding:6px 0}
 .row label{font-weight:500}
 .row small{display:block;color:var(--mut);font-size:13px;font-weight:400}
-input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:9px 10px;min-height:44px;width:100%}
-input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
-input:focus-visible,button:focus-visible{outline:3px solid var(--brick);outline-offset:1px}
-.calc{background:var(--bg);border-radius:4px;padding:12px 14px;margin-top:10px;font-size:15px}
-.calc div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.calc span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
-.basis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
-.basis label{font-size:13px;color:var(--mut)}
-.chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px}
-.chk input{width:22px;height:22px;min-height:0;accent-color:var(--brick)}
-.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:12px;font-size:18px}
-.tot span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
-.ex{display:grid;grid-template-columns:minmax(0,1fr) 8.5em 44px;gap:8px;align-items:center;padding:4px 0}
-button{font:inherit;font-weight:600;min-height:44px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 16px;cursor:pointer}
-button:hover{border-color:var(--ink)}
-.del{padding:0;width:44px;font-size:20px;color:var(--mut)}
-.del:hover{color:var(--brick);border-color:var(--brick)}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.note{font-size:13px;color:var(--mut);margin:14px 0 0}
+input{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 2px;min-height:44px;width:100%}
+input:hover{border-bottom-color:var(--gold)}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+input:focus{outline:0;border-bottom:2px solid var(--mar)}
+:root[data-theme=dark] input:focus{border-bottom-color:var(--gold)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.calc{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-top:16px;font-size:14px;color:var(--mut)}
+.calc div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:3px 0}
+.calc span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px;margin-top:6px;border-top:2px solid var(--ink);font-weight:600}
+.tot span:last-child{font-variant-numeric:lining-nums;font-family:"Cormorant Garamond",Georgia,serif;font-size:26px;white-space:nowrap}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) 8.5em 44px;gap:10px;align-items:center;padding:2px 0}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 20px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+.del{padding:0;width:44px;font-size:20px;color:var(--mut);border-color:transparent}
+.del:hover{color:var(--neg);border-color:var(--line)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pri{background:var(--mar);color:#fff;border-color:var(--mar)}
+.pri:hover{background:var(--mar2);border-color:var(--mar2)}
+.note{font-size:13px;color:var(--mut);margin:16px 0 0}
 .empty{color:var(--mut);font-size:15px;padding:8px 0}
 .sticky{display:none}
-@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;bottom:0;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg);padding:12px max(4vw,16px);font-weight:700;z-index:2}.sticky span:last-child{white-space:nowrap}}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;bottom:0;justify-content:space-between;align-items:baseline;gap:10px;background:var(--mar2);color:#f7efe6;padding:14px max(4vw,16px);font-weight:600;z-index:2;border-top:1px solid rgba(232,210,170,.35)}.sticky span:last-child{white-space:nowrap;font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;font-variant-numeric:lining-nums}}
 @media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.figs>div:nth-child(4){grid-column:1/-1}}
-@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) 8em}.ex{grid-template-columns:minmax(0,1fr) 7em 44px}.basis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) 8em}.ex{grid-template-columns:minmax(0,1fr) 7em 44px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <div>
-      <h1>Monthly budget calculator</h1>
-      <p class="sub">Salary, allowances and overtime in, expenses out. What's left is at the top.</p>
+      <h1>Monthly budget</h1>
+      <p class="sub">Salary, allowances and overtime, less your monthly commitments.</p>
     </div>
     <label class="cur" for="cur">Currency <input id="cur" type="text" value="QAR" maxlength="6"></label>
   </div>
 
   <section class="res" aria-live="polite">
+    <div class="cardhead"><span>Monthly statement</span><span id="month"></span></div>
     <div class="figs">
-      <div class="big"><div class="fl">Left this month</div><div class="fv" id="rLeft">0</div></div>
+      <div class="big"><div class="fl">Balance left this month</div><div class="fv" id="rLeft">0</div></div>
       <div><div class="fl">Total income</div><div class="fv" id="rInc">0</div></div>
       <div><div class="fl">Overtime pay</div><div class="fv" id="rOt">0</div></div>
       <div><div class="fl">Total expenses</div><div class="fv" id="rExp">0</div></div>
@@ -205,6 +209,7 @@ $('copy').onclick=async()=>{
     'Left this month: '+fmt(r.left)];
   try{await navigator.clipboard.writeText(lines.join('\n'));$('msg').textContent='Summary copied.'}catch(e){$('msg').textContent='Copying is blocked here. Select the figures and copy them by hand.'}
 };
+$('month').textContent=new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'});
 st=load();fill();render();
 }
 </script>
