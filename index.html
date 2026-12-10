@@ -109,11 +109,11 @@ button:hover{border-color:var(--ink)}
       <div class="row"><label for="h125">Hours at 1.25x<small>regular overtime</small></label><input id="h125" type="number" inputmode="decimal" min="0" step="any"></div>
       <div class="row"><label for="h150">Hours at 1.5x<small>night, rest day or holiday</small></label><input id="h150" type="number" inputmode="decimal" min="0" step="any"></div>
 
-      <div class="row"><label>Work pattern<small>4 on / 4 off, about 15 work days a month</small></label><strong style="text-align:right">4 on / 4 off</strong></div>
+      <div class="row"><label>Work pattern<small>12-hour shifts, 182.5 hours a month on average</small></label><strong style="text-align:right">4 on / 4 off</strong></div>
       <div class="row"><label for="manual">Own hourly rate<small>leave blank to work it out from basic salary</small></label><input id="manual" type="number" inputmode="decimal" min="0" step="any" placeholder="auto"></div>
       <div class="calc" id="calc"></div>
       <div class="tot"><span>Total income</span><span id="tInc">0</span></div>
-      <p class="note">Qatar's Labour Law (Article 74) sets overtime at no less than 1.25x the hourly wage, and 1.5x for hours worked between 9 pm and 6 am. Your hourly rate is worked out as basic salary ÷ 30 days ÷ 8 hours, the usual basis under the law. If your payslip uses a different rate, type it in above.</p>
+      <p class="note">Qatar's Labour Law (Article 74) sets overtime at no less than 1.25x the hourly wage, and 1.5x for hours worked between 9 pm and 6 am. Your hourly rate is basic salary ÷ 182.5 hours, the average monthly hours on a 4 on / 4 off roster of 12-hour shifts (365 ÷ 2 × 12 ÷ 12).</p>
     </section>
 
     <section class="card">
@@ -139,7 +139,8 @@ button:hover{border-color:var(--ink)}
 {
 const KEY='budget-calc-v1';
 const NUM=['basic','housing','transport','work','other','h125','h150','manual'];
-const RATE_DAYS=30,RATE_HRS=8;
+const MONTH_HRS=182.5; // 4 on / 4 off, 12 h shifts: 365 ÷ 2 × 12 h ÷ 12 months
+const r2=x=>Math.round(x*100)/100;
 const SAMPLE={cur:'QAR',basic:6000,housing:2500,transport:800,work:500,other:0,h125:10,h150:6,days:30,hrs:8,manual:'',incAllow:false,
   ex:[['Rent',3000],['Groceries',1200],['Phone and internet',250],['Fuel and taxis',300],['Money sent home',2000],['Savings',1000]]};
 const BLANK={cur:'QAR',basic:'',housing:'',transport:'',work:'',other:'',h125:'',h150:'',days:30,hrs:8,manual:'',incAllow:false,ex:[['Rent','']]};
@@ -162,14 +163,14 @@ function drawEx(){
 function calc(){
   const allow=n(st.housing)+n(st.transport)+n(st.work);
   const base=n(st.basic);
-  const days=RATE_DAYS,hrs=RATE_HRS;
-  const auto=base/days/hrs;
+  const auto=r2(base/MONTH_HRS);
   const rate=n(st.manual)>0?n(st.manual):auto;
-  const o125=rate*1.25*n(st.h125),o150=rate*1.5*n(st.h150),ot=o125+o150;
+  const p125=r2(rate*1.25),p150=r2(rate*1.5);
+  const o125=p125*n(st.h125),o150=p150*n(st.h150),ot=o125+o150;
   const inc=n(st.basic)+allow+n(st.other)+ot;
   const items=st.ex.map(e=>[e[0]||'Expense',n(e[1])]).filter(e=>e[1]>0);
   const exp=items.reduce((a,e)=>a+e[1],0);
-  return {base,days,hrs,auto,rate,o125,o150,ot,inc,items,exp,left:inc-exp};
+  return {base,p125,p150,auto,rate,o125,o150,ot,inc,items,exp,left:inc-exp};
 }
 function render(){
   const r=calc();
@@ -180,9 +181,11 @@ function render(){
   setF('rExp',r.exp);$('tExp').textContent=fmt(r.exp);
   const manual=n(st.manual)>0;
   $('calc').innerHTML=
-    `<div><span>Hourly rate ${manual?'(your own)':`(${esc(fmt(r.base))} ÷ ${r.days} ÷ ${r.hrs})`}</span><span>${esc(fmt(r.rate))}</span></div>`+
-    `<div><span>${n(st.h125)} h × ${esc(fmt(r.rate))} × 1.25</span><span>${esc(fmt(r.o125))}</span></div>`+
-    `<div><span>${n(st.h150)} h × ${esc(fmt(r.rate))} × 1.5</span><span>${esc(fmt(r.o150))}</span></div>`;
+    `<div><span>Hourly rate ${manual?'(your own)':`(${esc(fmt(r.base))} ÷ 182.5 h)`}</span><span>${esc(fmt(r.rate))}</span></div>`+
+    `<div><span>1.25x rate (${esc(fmt(r.rate))} × 1.25)</span><span>${esc(fmt(r.p125))}</span></div>`+
+    `<div><span>1.5x rate (${esc(fmt(r.rate))} × 1.5)</span><span>${esc(fmt(r.p150))}</span></div>`+
+    `<div><span>${n(st.h125)} h × ${esc(fmt(r.p125))}</span><span>${esc(fmt(r.o125))}</span></div>`+
+    `<div><span>${n(st.h150)} h × ${esc(fmt(r.p150))}</span><span>${esc(fmt(r.o150))}</span></div>`;
   const tot=Math.max(r.inc,r.exp)||1;
   const segs=r.items.map((e,i)=>({l:e[0],v:e[1],c:COLS[i%COLS.length]}));
   if(r.left>0)segs.push({l:'Left',v:r.left,c:'var(--left)'});
