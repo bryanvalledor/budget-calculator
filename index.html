@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monthly budget calculator</title>
-<meta name="claude:search" content="A monthly budget calculator styled like a private bank statement with a black and gold card. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, shown as large totals, with a converter to Philippine pesos and US dollars and a history of saved months.">
+<meta name="claude:search" content="A monthly budget calculator styled like a private bank statement with a black and gold card. Enter basic salary, housing, transport and work allowances, and overtime hours at 1.25x and 1.5x; the hourly rate is worked out from basic salary. Add expenses to see what is left at the end of the month, shown as large totals, with a converter to Philippine pesos and US dollars, a history of saved months, and a side-by-side comparison of two months with the change in each item.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +14,7 @@
    COLOUR ivory ground, matte black card, gold hairlines, figures and buttons; night: near-black ground, same black card
    TYPE Cormorant Garamond 600 for title and figures, Manrope for text
    LAYOUT laptop: card across the top, earnings and expenses ledgers side by side; phone: stacked, slim sticky balance */
-:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0b0b0a);--ink:light-dark(#141311,#f1ece2);--panel:light-dark(#fffdf8,#161513);--line:light-dark(#e2dccf,#33302a);--mut:light-dark(#6b665c,#a9a294);--mar:#141311;--mar2:#000;--gold:light-dark(#9a7a3c,#d4af6a);--g:#d4af6a;--neg:light-dark(#b3261e,#ff8a80)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0b0b0a);--ink:light-dark(#141311,#f1ece2);--panel:light-dark(#fffdf8,#161513);--line:light-dark(#e2dccf,#33302a);--mut:light-dark(#6b665c,#a9a294);--mar:#141311;--mar2:#000;--gold:light-dark(#9a7a3c,#d4af6a);--g:#d4af6a;--neg:light-dark(#b3261e,#ff8a80);--pos:light-dark(#2e7d32,#81c784)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -89,6 +89,20 @@ button:hover{border-color:var(--gold)}
 .ht td:last-child{padding-right:0}
 .ht button{min-height:36px;padding:0 12px;font-size:14px;margin-left:4px}
 .ht .del{width:36px;padding:0}
+.cmpctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:10px 12px;align-items:center;margin-top:8px}
+select{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 2px;min-height:44px;width:100%}
+select:focus{outline:0;border-bottom:2px solid var(--gold)}
+.cmpsum{font-size:17px;margin:14px 0 4px}
+.cmp{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.cmp th{text-align:right;font-size:13px;font-weight:500;color:var(--mut);padding:8px 6px;border-bottom:2px solid var(--ink);white-space:nowrap}
+.cmp td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.cmp th:first-child,.cmp td:first-child{text-align:left;white-space:normal;padding-left:0}
+.cmp td:last-child,.cmp th:last-child{padding-right:0}
+.cmp tr.sub td{font-weight:600;border-bottom:2px solid var(--line)}
+.cmp tr.key td{font-weight:600}
+.cmp .good{color:var(--pos)}
+.cmp .bad{color:var(--neg)}
+@media(max-width:600px){.cmpctl{grid-template-columns:auto minmax(0,1fr)}.cmp{font-size:14px}.cmp th,.cmp td{padding-left:4px;padding-right:4px}}
 @media(max-width:600px){.ht thead{display:none}.ht tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 16px;padding:12px 0;border-bottom:1px solid var(--line)}.ht td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.ht td[data-l]::before{content:attr(data-l);color:var(--mut);font-size:13px}.ht td:first-child{grid-column:1/-1;font-size:17px}.ht td:last-child{grid-column:1/-1;justify-content:flex-start;padding-top:8px}.ht button{margin:0 6px 0 0}}
 .sticky{display:none}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.sticky{display:flex;position:sticky;bottom:0;justify-content:space-between;align-items:baseline;gap:10px;background:#050505;color:#f1ece2;padding:14px max(4vw,16px);font-weight:600;z-index:2;border-top:1px solid rgba(212,175,106,.35)}.sticky span:last-child{white-space:nowrap;color:var(--g);font-family:"Cormorant Garamond",Georgia,serif;font-size:22px;font-variant-numeric:lining-nums}}
@@ -161,10 +175,17 @@ button:hover{border-color:var(--gold)}
   </section>
   <section class="card fx" id="history">
     <h2>Saved months</h2>
-    <div class="acts hs"><label class="lab" for="hMonth">Save current figures as</label><input id="hMonth" type="month"><button class="pri" type="button" id="saveMonth">Save month</button><button type="button" id="hUndo" hidden>Undo</button></div>
+    <div class="acts hs"><label class="lab" for="hMonth">Save current figures as</label><input id="hMonth" type="month"><button class="pri" type="button" id="saveMonth">Save month</button><button type="button" id="saveLast">Save as last month</button><button type="button" id="hUndo" hidden>Undo</button></div>
     <p class="note" id="hMsg"></p>
     <div class="scroll"><table class="ht"><thead><tr><th>Month</th><th>Income</th><th>Overtime</th><th>Expenses</th><th>Left</th><th></th></tr></thead><tbody id="hBody"></tbody></table></div>
     <p class="note">Saved months are kept in this browser on this phone. Use Copy summary on a month you want to keep somewhere else too.</p>
+  </section>
+  <section class="card fx" id="compare">
+    <h2>Compare months</h2>
+    <div class="cmpctl"><label class="lab" for="cA">Compare</label><select id="cA"></select><label class="lab" for="cB">with</label><select id="cB"></select></div>
+    <p class="cmpsum" id="cSum"></p>
+    <div class="scroll"><table class="cmp"><thead><tr><th>Item</th><th id="cHA"></th><th id="cHB"></th><th>Change</th></tr></thead><tbody id="cBody"></tbody></table></div>
+    <p class="note" id="cNote"></p>
   </section>
 </div>
 <div class="sticky" aria-hidden="true"><span>Left this month</span><span id="sLeft">0</span></div>
@@ -180,7 +201,7 @@ const SAMPLE={cur:'QAR',basic:6000,housing:2500,transport:800,work:500,other:0,h
 const BLANK={cur:'QAR',basic:'',housing:'',transport:'',work:'',other:'',h125:'',h150:'',days:30,hrs:8,manual:'',incAllow:false,ex:[['Rent','']]};
 const $=id=>document.getElementById(id);
 let st,lastDel=null;
-const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const n=v=>{const x=parseFloat(v);return isFinite(x)&&x>0?x:0};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>(v<0?'−':'')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const setF=(id,v)=>{const el=$(id);el.textContent=num(v);const c=st.cur.trim();if(c){const u=document.createElement('u');u.textContent=c;el.appendChild(u)}};
@@ -221,6 +242,7 @@ function render(){
     `<div><span>${n(st.h150)} h × ${esc(fmt(r.p150))}</span><span>${esc(fmt(r.o150))}</span></div>`;
   save();
   if(typeof renderFx==='function')renderFx();
+  if(cmpReady)renderCmp();
 }
 document.addEventListener('input',e=>{
   const t=e.target;
@@ -237,8 +259,8 @@ $('exList').addEventListener('click',e=>{
 });
 $('undo').onclick=()=>{if(!lastDel)return;st.ex.splice(lastDel[0],0,lastDel[1]);lastDel=null;$('undo').hidden=true;drawEx();render()};
 $('add').onclick=()=>{st.ex.push(['','']);drawEx();render();$('exn'+(st.ex.length-1)).focus()};
-$('clear').onclick=()=>{st=JSON.parse(JSON.stringify(BLANK));st.cur=$('cur').value||'QAR';fill();render();$('msg').textContent='Cleared. Your entries are saved in this browser only.'};
-$('sample').onclick=()=>{st=JSON.parse(JSON.stringify(SAMPLE));fill();render();$('msg').textContent='Example loaded. Your entries are saved in this browser only.'};
+$('clear').onclick=()=>{lastDel=null;$('undo').hidden=true;st=JSON.parse(JSON.stringify(BLANK));st.cur=$('cur').value||'QAR';fill();render();$('msg').textContent='Cleared. Your entries are saved in this browser only.'};
+$('sample').onclick=()=>{lastDel=null;$('undo').hidden=true;st=JSON.parse(JSON.stringify(SAMPLE));fill();render();$('msg').textContent='Example loaded. Your entries are saved in this browser only.'};
 $('copy').onclick=async()=>{
   const r=calc();
   const lines=['Monthly budget',
@@ -281,6 +303,7 @@ const ymNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const ymName=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})};
 const plain=v=>(v<0?'−':'')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 function drawH(){
+  if(cmpReady)setTimeout(renderCmp);
   const B=$('hBody');
   if(!hist.length){B.innerHTML='<tr><td colspan="6" style="text-align:left;font-weight:400;color:var(--mut)">No saved months yet. Save this month to start your history.</td></tr>';return}
   B.innerHTML=hist.slice().sort((a,b)=>b.key.localeCompare(a.key)).map(h=>`<tr><td>${esc(ymName(h.key))}</td><td data-l="Income">${esc(plain(h.inc))}</td><td data-l="Overtime">${esc(plain(h.ot))}</td><td data-l="Expenses">${esc(plain(h.exp))}</td><td data-l="Left" class="${h.left<0?'neg':''}">${esc(plain(h.left))}</td><td><button type="button" data-open="${esc(h.key)}">Open</button><button type="button" class="del" data-hdel="${esc(h.key)}" aria-label="Delete ${esc(ymName(h.key))}">×</button></td></tr>`).join('');
@@ -295,14 +318,61 @@ function saveMonth(){
 }
 $('hMonth').value=ymNow();
 $('saveMonth').onclick=saveMonth;
-$('saveTop').onclick=()=>{$('hMonth').value=ymNow();saveMonth();$('history').scrollIntoView({behavior:'smooth',block:'start'})};
+$('hMonth').addEventListener('change',()=>{if($('hMonth').value)$('month').textContent=ymName($('hMonth').value);if(cmpReady)renderCmp()});
+$('saveTop').onclick=()=>{if(!$('hMonth').value)$('hMonth').value=ymNow();saveMonth();$('history').scrollIntoView({behavior:'smooth',block:'start'})};
 $('hBody').addEventListener('click',e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-hdel]');
-  if(o){const h=hist.find(x=>x.key===o.dataset.open);if(!h)return;hPrev={kind:'open',st:JSON.parse(JSON.stringify(st))};st=JSON.parse(JSON.stringify(h.st));fill();render();$('hMonth').value=h.key;$('hUndo').hidden=false;$('hMsg').textContent='Opened '+ymName(h.key)+'. Change anything, then save it again.';window.scrollTo({top:0,behavior:'smooth'})}
+  if(o){const h=hist.find(x=>x.key===o.dataset.open);if(!h)return;hPrev={kind:'open',st:JSON.parse(JSON.stringify(st)),m:$('hMonth').value,lbl:$('month').textContent};st=JSON.parse(JSON.stringify(h.st));fill();render();$('hMonth').value=h.key;$('month').textContent=ymName(h.key);$('hUndo').hidden=false;$('hMsg').textContent='Opened '+ymName(h.key)+'. Change anything, then save it again.';window.scrollTo({top:0,behavior:'smooth'})}
   if(d){const i=hist.findIndex(x=>x.key===d.dataset.hdel);if(i<0)return;hPrev={kind:'del',rec:hist[i]};hist.splice(i,1);saveH();drawH();$('hUndo').hidden=false;$('hMsg').textContent='Deleted '+ymName(hPrev.rec.key)+'.'}
 });
-$('hUndo').onclick=()=>{if(!hPrev)return;if(hPrev.kind==='open'){st=hPrev.st;fill();render()}else{hist.push(hPrev.rec);saveH();drawH()}hPrev=null;$('hUndo').hidden=true;$('hMsg').textContent='Undone.'};
-drawH();
+$('hUndo').onclick=()=>{if(!hPrev)return;if(hPrev.kind==='open'){st=hPrev.st;fill();render();$('hMonth').value=hPrev.m;$('month').textContent=hPrev.lbl}else{hist.push(hPrev.rec);saveH();drawH()}hPrev=null;$('hUndo').hidden=true;$('hMsg').textContent='Undone.'};
+const ymPrev=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+$('saveLast').onclick=()=>{const now=ymNow();$('hMonth').value=ymPrev();saveMonth();$('hMonth').value=now;$('month').textContent=ymName(now);
+  $('hMsg').textContent='Saved these figures as '+ymName(ymPrev())+'. Now enter '+ymName(now)+"'s figures, and see the comparison below."};
+const ymShort=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString(undefined,{month:'short',year:'numeric'})};
+function calcOf(s){const keep=st;st=s;try{return calc()}finally{st=keep}}
+function sideOf(v){
+  if(v==='now')return {name:'On screen',long:'The figures on screen',r:calc()};
+  const h=hist.find(x=>x.key===v);if(!h)return null;
+  return {name:ymShort(h.key),long:ymName(h.key),r:calcOf(h.st)};
+}
+function renderCmp(){
+  const A=$('cA'),B=$('cB');
+  const keys=hist.map(h=>h.key).sort().reverse();
+  const ref=$('hMonth').value||ymNow();
+  const opts=(list,extra)=>(extra?['<option value="now">Figures on screen</option>']:[]).concat(list.map(k=>`<option value="${esc(k)}">${esc(ymName(k))}</option>`)).join('');
+  const oldA=A.value,oldB=B.value;
+  A.innerHTML=opts(keys,true);B.innerHTML=opts(keys,false);
+  A.value=(oldA==='now'||keys.includes(oldA))?oldA:'now';
+  let b=keys.includes(oldB)?oldB:'';
+  if(!b){const aKey=A.value==='now'?ref:A.value;b=keys.find(k=>k<aKey)||keys.find(k=>k!==aKey)||''}
+  B.value=b;
+  const body=$('cBody');
+  if(!keys.length){$('cHA').textContent='';$('cHB').textContent='';body.innerHTML='';$('cSum').textContent='No saved months yet.';
+    $('cNote').textContent='To compare: enter last month\'s figures and press Save as last month above. Then enter this month\'s figures. The comparison shows here.';return}
+  const a=sideOf(A.value),o=sideOf(B.value);
+  if(!a||!o){body.innerHTML='';$('cSum').textContent='';$('cNote').textContent='Pick two months to compare.';return}
+  $('cHA').textContent=a.name;$('cHB').textContent=o.name;
+  const ex=new Map();
+  const addEx=(items,side)=>items.forEach(([nm,v])=>{const k=String(nm).trim().toLowerCase()||'expense';if(!ex.has(k))ex.set(k,{nm:String(nm).trim()||'Expense',a:0,b:0});ex.get(k)[side]+=v});
+  addEx(a.r.items,'a');addEx(o.r.items,'b');
+  const d=v=>{const x=r2(v);return x===0?'0.00':(x>0?'+':'−')+Math.abs(x).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})};
+  const cls=(diff,moreIsGood)=>{const x=r2(diff);return x===0?'':((x>0)===moreIsGood?'good':'bad')};
+  const row=(label,va,vb,moreIsGood,rc)=>`<tr class="${rc||''}"><td>${esc(label)}</td><td>${esc(plain(va))}</td><td>${esc(plain(vb))}</td><td class="${cls(va-vb,moreIsGood)}">${esc(d(va-vb))}</td></tr>`;
+  body.innerHTML=
+    row('Overtime pay',a.r.ot,o.r.ot,true)+
+    row('Total income',a.r.inc,o.r.inc,true,'sub')+
+    [...ex.values()].map(e=>row(e.nm,e.a,e.b,false)).join('')+
+    row('Total expenses',a.r.exp,o.r.exp,false,'sub')+
+    row('Left',a.r.left,o.r.left,true,'key');
+  const dl=r2(a.r.left-o.r.left),c=st.cur.trim();
+  const amt=plain(Math.abs(dl))+(c?' '+c:''),more=dl>0?' more':' less';
+  $('cSum').textContent=A.value==='now'?(dl===0?'You have the same left as in '+o.long+'.':'You have '+amt+more+' left than in '+o.long+'.'):(dl===0?a.long+' had the same left as '+o.long+'.':a.long+' had '+amt+more+' left than '+o.long+'.');
+  $('cNote').textContent=A.value===B.value?'You picked the same month twice. Pick another month to compare.':'Green means better for you, red means worse. Amounts in '+(c||'your currency')+'.';
+}
+$('cA').addEventListener('change',renderCmp);$('cB').addEventListener('change',renderCmp);
+var cmpReady=true;
+drawH();renderCmp();
 
 }
 </script>
