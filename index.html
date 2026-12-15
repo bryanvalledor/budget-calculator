@@ -275,29 +275,47 @@ $('copy').onclick=async()=>{
 
 const FX_DEF={PHP:17.63,USD:0.2747,date:'10 Dec 2026'};
 let fx=(()=>{try{const f=JSON.parse(localStorage.getItem('budget-fx-v1'));if(f&&f.PHP)return f}catch(e){}return {...FX_DEF,amt:'',src:'default'}})();
+if(!fx.base)fx.base='QAR';
 const saveFx=()=>{try{localStorage.setItem('budget-fx-v1',JSON.stringify(fx))}catch(e){}};
 const money=(v,c,sym)=>sym+(v<0?'−':'')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fxBase=()=>{const c=String(st.cur||'').trim().toUpperCase();return /^[A-Z]{3}$/.test(c)?c:'QAR'};
+const sig=x=>+(+x).toPrecision(6);
+function tableRates(b){const t=fx.table||{QAR:1,PHP:FX_DEF.PHP,USD:FX_DEF.USD};if(!(t[b]>0)||!(t.PHP>0)||!(t.USD>0))return null;return {PHP:sig(t.PHP/t[b]),USD:sig(t.USD/t[b])}}
+function syncBase(){
+  const b=fxBase();if(fx.base===b)return;
+  fx.base=b;const t=tableRates(b);
+  if(t){fx.PHP=t.PHP;fx.USD=t.USD;if(fx.src==='own'||fx.src==='none')fx.src=fx.table?'live':'default'}
+  else{fx.PHP='';fx.USD='';fx.src='none'}
+  $('rPHP').value=fx.PHP;$('rUSD').value=fx.USD;saveFx();
+  if(!fx.table)getLive();
+}
 function renderFx(){
-  const r=calc();
+  syncBase();
+  const r=calc(),b=fx.base;
   $('rConv').innerHTML='≈ <b>'+esc(money(r.left*n(fx.PHP),'PHP','₱'))+'</b> · <b>'+esc(money(r.left*n(fx.USD),'USD','$'))+'</b>';
-  const amt=fx.amt===''?r.left:n(fx.amt);
+  const amt=fx.amt===''?r.left:fx.amt==='inc'?r.inc:n(fx.amt);
   $('oPHP').textContent=money(amt*n(fx.PHP),'PHP','₱');
   $('oUSD').textContent=money(amt*n(fx.USD),'USD','$');
-  $('fxNote').textContent=fx.src==='live'?'Live rates, updated '+fx.date+'.':fx.src==='own'?'Using your own rates.':'Rates as of '+fx.date+'. The US dollar is pegged at 3.64 QAR; the peso rate moves daily, so check your remittance rate.';
+  document.querySelector('label[for=fxAmt]').textContent='Amount in '+b;
+  document.querySelector('label[for=rPHP]').textContent='1 '+b+' in PHP';
+  document.querySelector('label[for=rUSD]').textContent='1 '+b+' in USD';
+  $('fxAmt').placeholder=fx.amt==='inc'?'total income':'balance left';
+  $('fxNote').textContent=fx.src==='live'?'Live rates, updated '+fx.date+'.':fx.src==='own'?'Using your own rates.':fx.src==='none'?'No rates for '+b+' yet. Tap Get today\'s rate, or type your own rates.':'Rates as of '+fx.date+'.'+(b==='QAR'?' The US dollar is pegged at 3.64 QAR.':'')+' The peso rate moves daily, so check your remittance rate.';
 }
 $('fxAmt').addEventListener('input',e=>{fx.amt=e.target.value;saveFx();renderFx()});
 ['PHP','USD'].forEach(k=>$('r'+k).addEventListener('input',e=>{fx[k]=e.target.value;fx.src='own';saveFx();renderFx()}));
-$('useLeft').onclick=()=>{fx.amt='';$('fxAmt').value='';$('fxAmt').placeholder='balance left';saveFx();renderFx()};
-$('useInc').onclick=()=>{fx.amt=String(r2(calc().inc));$('fxAmt').value=fx.amt;saveFx();renderFx()};
-$('fxAmt').value=fx.amt;$('fxAmt').placeholder='balance left';$('rPHP').value=fx.PHP;$('rUSD').value=fx.USD;
-function getLive(){fetch('https://open.er-api.com/v6/latest/QAR').then(x=>x.json()).then(d=>{if(d&&d.rates&&d.rates.PHP){fx.PHP=+d.rates.PHP.toFixed(4);fx.USD=+d.rates.USD.toFixed(4);fx.src='live';fx.date=new Date(d.time_last_update_unix*1000).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});$('rPHP').value=fx.PHP;$('rUSD').value=fx.USD;saveFx();renderFx()}}).catch(()=>{$('fxNote').textContent='Could not reach the live rates just now. Using the last saved rates.'})}
+$('useLeft').onclick=()=>{fx.amt='';$('fxAmt').value='';saveFx();renderFx()};
+$('useInc').onclick=()=>{fx.amt='inc';$('fxAmt').value='';saveFx();renderFx()};
+$('fxAmt').value=fx.amt==='inc'?'':fx.amt;$('rPHP').value=fx.PHP;$('rUSD').value=fx.USD;
+function getLive(){fetch('https://open.er-api.com/v6/latest/QAR').then(x=>x.json()).then(d=>{if(d&&d.rates&&d.rates.PHP&&d.rates.USD){fx.table=d.rates;fx.date=new Date(d.time_last_update_unix*1000).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});const t=tableRates(fx.base);if(t){fx.PHP=t.PHP;fx.USD=t.USD;fx.src='live'}else{fx.src='none'}$('rPHP').value=fx.PHP;$('rUSD').value=fx.USD;saveFx();renderFx()}}).catch(()=>{$('fxNote').textContent='Could not reach the live rates just now. Using the last saved rates.'})}
 if(fx.src!=='own')getLive();
 $('live').onclick=()=>{fx.src='default';$('fxNote').textContent='Getting today\'s rate…';getLive()};
 $('month').textContent=new Date().toLocaleDateString(undefined,{month:'long',year:'numeric'});
 st=load();fill();render();renderFx();
 const HKEY='budget-history-v1';
 let hist=(()=>{try{const h=JSON.parse(localStorage.getItem(HKEY));if(Array.isArray(h))return h}catch(e){}return []})();
-let hPrev=null;
+let hUndoStack=[];
+const pushUndo=u=>{hUndoStack.push(u);if(hUndoStack.length>10)hUndoStack.shift();$('hUndo').hidden=false};
 const saveH=()=>{try{localStorage.setItem(HKEY,JSON.stringify(hist))}catch(e){}};
 const ymNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const ymName=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})};
@@ -313,7 +331,7 @@ function saveMonth(){
   const rec={key,st:JSON.parse(JSON.stringify(st)),inc:r2(r.inc),ot:r2(r.ot),exp:r2(r.exp),left:r2(r.left)};
   const i=hist.findIndex(h=>h.key===key);
   if(i>=0)hist[i]=rec;else hist.push(rec);
-  saveH();drawH();$('hUndo').hidden=true;
+  saveH();drawH();
   $('hMsg').textContent=(i>=0?'Updated ':'Saved ')+ymName(key)+'.';
 }
 $('hMonth').value=ymNow();
@@ -322,10 +340,14 @@ $('hMonth').addEventListener('change',()=>{if($('hMonth').value)$('month').textC
 $('saveTop').onclick=()=>{if(!$('hMonth').value)$('hMonth').value=ymNow();saveMonth();$('history').scrollIntoView({behavior:'smooth',block:'start'})};
 $('hBody').addEventListener('click',e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-hdel]');
-  if(o){const h=hist.find(x=>x.key===o.dataset.open);if(!h)return;hPrev={kind:'open',st:JSON.parse(JSON.stringify(st)),m:$('hMonth').value,lbl:$('month').textContent};st=JSON.parse(JSON.stringify(h.st));fill();render();$('hMonth').value=h.key;$('month').textContent=ymName(h.key);$('hUndo').hidden=false;$('hMsg').textContent='Opened '+ymName(h.key)+'. Change anything, then save it again.';window.scrollTo({top:0,behavior:'smooth'})}
-  if(d){const i=hist.findIndex(x=>x.key===d.dataset.hdel);if(i<0)return;hPrev={kind:'del',rec:hist[i]};hist.splice(i,1);saveH();drawH();$('hUndo').hidden=false;$('hMsg').textContent='Deleted '+ymName(hPrev.rec.key)+'.'}
+  if(o){const h=hist.find(x=>x.key===o.dataset.open);if(!h)return;pushUndo({kind:'open',st:JSON.parse(JSON.stringify(st)),m:$('hMonth').value,lbl:$('month').textContent});st=JSON.parse(JSON.stringify(h.st));fill();render();$('hMonth').value=h.key;$('month').textContent=ymName(h.key);$('hMsg').textContent='Opened '+ymName(h.key)+'. Change anything, then save it again.';window.scrollTo({top:0,behavior:'smooth'})}
+  if(d){const i=hist.findIndex(x=>x.key===d.dataset.hdel);if(i<0)return;const rec=hist[i];pushUndo({kind:'del',rec});hist.splice(i,1);saveH();drawH();$('hMsg').textContent='Deleted '+ymName(rec.key)+'.'}
 });
-$('hUndo').onclick=()=>{if(!hPrev)return;if(hPrev.kind==='open'){st=hPrev.st;fill();render();$('hMonth').value=hPrev.m;$('month').textContent=hPrev.lbl}else{hist.push(hPrev.rec);saveH();drawH()}hPrev=null;$('hUndo').hidden=true;$('hMsg').textContent='Undone.'};
+$('hUndo').onclick=()=>{const u=hUndoStack.pop();if(!u)return;
+  if(u.kind==='open'){st=u.st;fill();render();$('hMonth').value=u.m;$('month').textContent=u.lbl;$('hMsg').textContent='Your figures are back as they were before you opened that month.'}
+  else if(hist.some(x=>x.key===u.rec.key)){$('hMsg').textContent=ymName(u.rec.key)+' was saved again after you deleted it, so the newer one stays.'}
+  else{hist.push(u.rec);saveH();drawH();$('hMsg').textContent='Brought back '+ymName(u.rec.key)+'.'}
+  $('hUndo').hidden=!hUndoStack.length};
 const ymPrev=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 $('saveLast').onclick=()=>{const now=ymNow();$('hMonth').value=ymPrev();saveMonth();$('hMonth').value=now;$('month').textContent=ymName(now);
   $('hMsg').textContent='Saved these figures as '+ymName(ymPrev())+'. Now enter '+ymName(now)+"'s figures, and see the comparison below."};
